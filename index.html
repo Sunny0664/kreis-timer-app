@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kreis Timer</title>
+    
+    <!-- PWA Meta Tags -->
+    <meta name="description" content="Konfigurierbarer Kreis Timer mit Farbauswahl und Smiley-Animation">
+    <meta name="theme-color" content="#667eea">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Kreis Timer">
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+    
+    <!-- PWA Icons -->
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+    
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: white;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        .container {
+            text-align: center;
+            max-width: 800px;
+            width: 100%;
+        }
+
+        h1 {
+            margin-bottom: 30px;
+            font-size: 2.5rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .controls {
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            padding: 10px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+        }
+
+        .control-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .control-row:last-child {
+            margin-bottom: 0;
+        }
+
+        label {
+            font-weight: bold;
+            margin-right: 5px;
+            min-width: 80px;
+            text-align: left;
+            font-size: 14px;
+        }
+
+        input, select {
+            padding: 6px 8px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            background: rgba(255,255,255,0.9);
+            color: #333;
+            min-width: 100px;
+        }
+
+        .color-buttons {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .color-btn {
+            width: 30px;
+            height: 30px;
+            border: 2px solid white;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .color-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+
+        .color-btn.active::after {
+            content: "✕";
+            color: white;
+            font-weight: bold;
+            font-size: 16px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.8);
+        }
+
+        .color-btn.active {
+            transform: scale(1.1);
+            box-shadow: 0 0 15px rgba(255,255,255,0.6);
+        }
+
+        .timer-circle {
+            position: relative;
+            width: 100vw;
+            height: 100vw;
+            max-width: 750px;
+            max-height: 750px;
+            margin: 30px auto;
+        }
+
+        .timer-svg {
+            width: 100%;
+            height: 100%;
+            transform: rotate(-90deg);
+        }
+
+        .time-display {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 4rem;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .smiley {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 60vw;
+            max-font-size: 450px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            color: black;
+            text-shadow: 2px 2px 4px rgba(255,255,255,0.8);
+            z-index: 10;
+            line-height: 1;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin-top: 30px;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            font-size: 18px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            touch-action: manipulation;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        }
+
+        .btn-start {
+            background: linear-gradient(45deg, #4CAF50, #45a049);
+            color: white;
+        }
+
+        .btn-stop {
+            background: linear-gradient(45deg, #f44336, #da190b);
+            color: white;
+        }
+
+        .btn-reset {
+            background: linear-gradient(45deg, #2196F3, #0b7dda);
+            color: white;
+        }
+
+        /* PWA Install Hinweis */
+        .install-hint {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-size: 14px;
+            display: none;
+            z-index: 1000;
+        }
+
+        @media (max-width: 768px) {
+            .time-display {
+                font-size: 2.5rem;
+            }
+            .control-row {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            label {
+                text-align: center;
+                min-width: auto;
+            }
+            .timer-circle {
+                width: 90vw;
+                height: 90vw;
+            }
+            .smiley {
+                font-size: 54vw;
+            }
+        }
+
+        @media (min-width: 769px) {
+            .smiley {
+                font-size: min(60vw, 450px);
+            }
+        }
+
+        /* Verhindere Zoom bei Doppel-Tap */
+        * {
+            touch-action: manipulation;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🕒 Kreis Timer</h1>
+        
+        <div class="controls">
+            <div class="control-row">
+                <label for="zeit">Zeit (Minuten):</label>
+                <input type="number" id="zeit" min="1" max="120" value="5">
+            </div>
+            
+            <div class="control-row">
+                <label for="richtung">Kreis-Verhalten:</label>
+                <select id="richtung">
+                    <option value="fill">Füllen (von leer zu voll)</option>
+                    <option value="empty">Leeren (von voll zu leer)</option>
+                </select>
+            </div>
+            
+            <div class="control-row">
+                <label>Hintergrundfarbe:</label>
+                <div class="color-buttons" id="background-colors">
+                    <div class="color-btn" data-color="#f44336" style="background-color: #f44336;" title="Rot"></div>
+                    <div class="color-btn" data-color="#ff9800" style="background-color: #ff9800;" title="Orange"></div>
+                    <div class="color-btn" data-color="#ffeb3b" style="background-color: #ffeb3b;" title="Gelb"></div>
+                    <div class="color-btn" data-color="#4caf50" style="background-color: #4caf50;" title="Grün"></div>
+                    <div class="color-btn" data-color="#2196f3" style="background-color: #2196f3;" title="Blau"></div>
+                    <div class="color-btn" data-color="#9c27b0" style="background-color: #9c27b0;" title="Lila"></div>
+                    <div class="color-btn" data-color="#e91e63" style="background-color: #e91e63;" title="Pink"></div>
+                    <div class="color-btn active" data-color="rgba(255,255,255,0.2)" style="background: linear-gradient(45deg, rgba(255,255,255,0.2), rgba(255,255,255,0.4));" title="Transparent"></div>
+                </div>
+            </div>
+            
+            <div class="control-row">
+                <label>Fortschrittsfarbe:</label>
+                <div class="color-buttons" id="progress-colors">
+                    <div class="color-btn active" data-color="#f44336" style="background-color: #f44336;" title="Rot"></div>
+                    <div class="color-btn" data-color="#ff9800" style="background-color: #ff9800;" title="Orange"></div>
+                    <div class="color-btn" data-color="#ffeb3b" style="background-color: #ffeb3b;" title="Gelb"></div>
+                    <div class="color-btn" data-color="#2196f3" style="background-color: #2196f3;" title="Blau"></div>
+                    <div class="color-btn" data-color="#9c27b0" style="background-color: #9c27b0;" title="Lila"></div>
+                    <div class="color-btn" data-color="#e91e63" style="background-color: #e91e63;" title="Pink"></div>
+                    <div class="color-btn" data-color="#607d8b" style="background-color: #607d8b;" title="Grau"></div>
+                    <div class="color-btn" data-color="#795548" style="background-color: #795548;" title="Braun"></div>
+                </div>
+            </div>
+            
+            <div class="control-row">
+                <label>Endfarbe:</label>
+                <div class="color-buttons" id="end-colors">
+                    <div class="color-btn" data-color="#f44336" style="background-color: #f44336;" title="Rot"></div>
+                    <div class="color-btn" data-color="#ff9800" style="background-color: #ff9800;" title="Orange"></div>
+                    <div class="color-btn" data-color="#ffeb3b" style="background-color: #ffeb3b;" title="Gelb"></div>
+                    <div class="color-btn active" data-color="#4caf50" style="background-color: #4caf50;" title="Grün"></div>
+                    <div class="color-btn" data-color="#2196f3" style="background-color: #2196f3;" title="Blau"></div>
+                    <div class="color-btn" data-color="#9c27b0" style="background-color: #9c27b0;" title="Lila"></div>
+                    <div class="color-btn" data-color="#e91e63" style="background-color: #e91e63;" title="Pink"></div>
+                    <div class="color-btn" data-color="#607d8b" style="background-color: #607d8b;" title="Grau"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="timer-circle">
+            <svg class="timer-svg" viewBox="0 0 200 200">
+                <circle id="background-circle" cx="100" cy="100" r="90" fill="rgba(255,255,255,0.2)" stroke="rgba(255,255,255,0.4)" stroke-width="2"/>
+                <path id="progress-path" fill="#f44336" d="M 100 100"/>
+            </svg>
+            <div class="time-display" id="time-display">05:00</div>
+            <div class="smiley" id="smiley">😊</div>
+        </div>
+
+        <div class="action-buttons">
+            <button class="btn btn-start" id="start-btn">Start</button>
+            <button class="btn btn-stop" id="stop-btn">Stopp</button>
+            <button class="btn btn-reset" id="reset-btn">Reset</button>
+        </div>
+    </div>
+
+    <div class="install-hint" id="install-hint">
+        Tipp: Zum Homescreen hinzufügen für App-Gefühl! 📱
+    </div>
+
+    <script>
+        class CircleTimer {
+            constructor() {
+                this.totalTime = 0;
+                this.currentTime = 0;
+                this.isRunning = false;
+                this.interval = null;
+                this.blinkInterval = null;
+                this.isBlinking = false;
+                this.blinkState = false;
+                this.progressColor = '#f44336';
+                this.endColor = '#4caf50';
+                this.backgroundColor = 'rgba(255,255,255,0.2)';
+                this.direction = 'fill';
+                
+                this.progressPath = document.getElementById('progress-path');
+                this.backgroundCircle = document.getElementById('background-circle');
+                this.timeDisplay = document.getElementById('time-display');
+                this.smiley = document.getElementById('smiley');
+                this.zeitInput = document.getElementById('zeit');
+                this.richtungSelect = document.getElementById('richtung');
+                
+                this.centerX = 100;
+                this.centerY = 100;
+                this.radius = 90;
+                
+                this.initEventListeners();
+                this.updateDisplay();
+                this.loadSettings();
+            }
+            
+            // Einstellungen speichern/laden
+            saveSettings() {
+                const settings = {
+                    progressColor: this.progressColor,
+                    endColor: this.endColor,
+                    backgroundColor: this.backgroundColor,
+                    direction: this.direction,
+                    time: this.zeitInput.value
+                };
+                localStorage.setItem('timer-settings', JSON.stringify(settings));
+            }
+            
+            loadSettings() {
+                const saved = localStorage.getItem('timer-settings');
+                if (saved) {
+                    const settings = JSON.parse(saved);
+                    this.progressColor = settings.progressColor || this.progressColor;
+                    this.endColor = settings.endColor || this.endColor;
+                    this.backgroundColor = settings.backgroundColor || this.backgroundColor;
+                    this.direction = settings.direction || this.direction;
+                    this.zeitInput.value = settings.time || 5;
+                    this.richtungSelect.value = this.direction;
+                    
+                    // UI Updates
+                    this.progressPath.style.fill = this.progressColor;
+                    this.backgroundCircle.style.fill = this.backgroundColor;
+                    this.updateActiveButtons();
+                }
+            }
+            
+            updateActiveButtons() {
+                // Update progress color button
+                document.querySelectorAll('#progress-colors .color-btn').forEach(btn => {
+                    btn.classList.remove('active');
+                    if (btn.dataset.color === this.progressColor) {
+                        btn.classList.add('active');
+                    }
+                });
+                
+                // Update end color button
+                document.querySelectorAll('#end-colors .color-btn').forEach(btn => {
+                    btn.classList.remove('active');
+                    if (btn.dataset.color === this.endColor) {
+                        btn.classList.add('active');
+                    }
+                });
+                
+                // Update background color button
+                document.querySelectorAll('#background-colors .color-btn').forEach(btn => {
+                    btn.classList.remove('active');
+                    if (btn.dataset.color === this.backgroundColor) {
+                        btn.classList.add('active');
+                    }
+                });
+            }
+            
+            initEventListeners() {
+                // Start Button
+                document.getElementById('start-btn').addEventListener('click', () => {
+                    if (!this.isRunning) {
+                        this.start();
+                    }
+                });
+                
+                // Stop Button
+                document.getElementById('stop-btn').addEventListener('click', () => {
+                    this.stop();
+                });
+                
+                // Reset Button
+                document.getElementById('reset-btn').addEventListener('click', () => {
+                    this.reset();
+                });
+                
+                // Zeit Input
+                this.zeitInput.addEventListener('change', () => {
+                    if (!this.isRunning) {
+                        this.reset();
+                    }
+                    this.saveSettings();
+                });
+                
+                // Richtung Select
+                this.richtungSelect.addEventListener('change', (e) => {
+                    this.direction = e.target.value;
+                    this.updateProgress();
+                    this.saveSettings();
+                });
+                
+                // Hintergrundfarbe Buttons
+                document.getElementById('background-colors').addEventListener('click', (e) => {
+                    if (e.target.classList.contains('color-btn')) {
+                        document.querySelectorAll('#background-colors .color-btn').forEach(btn => {
+                            btn.classList.remove('active');
+                        });
+                        e.target.classList.add('active');
+                        this.backgroundColor = e.target.dataset.color;
+                        this.backgroundCircle.style.fill = this.backgroundColor;
+                        this.saveSettings();
+                    }
+                });
+                
+                // Fortschrittsfarbe Buttons
+                document.getElementById('progress-colors').addEventListener('click', (e) => {
+                    if (e.target.classList.contains('color-btn')) {
+                        document.querySelectorAll('#progress-colors .color-btn').forEach(btn => {
+                            btn.classList.remove('active');
+                        });
+                        e.target.classList.add('active');
+                        this.progressColor = e.target.dataset.color;
+                        this.progressPath.style.fill = this.progressColor;
+                        this.saveSettings();
+                    }
+                });
+                
+                // Endfarbe Buttons
+                document.getElementById('end-colors').addEventListener('click', (e) => {
+                    if (e.target.classList.contains('color-btn')) {
+                        document.querySelectorAll('#end-colors .color-btn').forEach(btn => {
+                            btn.classList.remove('active');
+                        });
+                        e.target.classList.add('active');
+                        this.endColor = e.target.dataset.color;
+                        this.saveSettings();
+                    }
+                });
+            }
+            
+            start() {
+                this.stopBlinking();
+                if (this.currentTime === 0) {
+                    this.totalTime = parseInt(this.zeitInput.value) * 60;
+                    this.currentTime = this.totalTime;
+                }
+                
+                this.isRunning = true;
+                this.interval = setInterval(() => {
+                    this.currentTime--;
+                    this.updateDisplay();
+                    this.updateProgress();
+                    
+                    if (this.currentTime <= 0) {
+                        this.complete();
+                    }
+                }, 1000);
+            }
+            
+            stop() {
+                this.isRunning = false;
+                this.stopBlinking();
+                if (this.interval) {
+                    clearInterval(this.interval);
+                    this.interval = null;
+                }
+            }
+            
+            reset() {
+                this.stop();
+                this.stopBlinking();
+                this.currentTime = 0;
+                this.totalTime = 0;
+                this.progressPath.style.fill = this.progressColor;
+                this.backgroundCircle.style.fill = this.backgroundColor;
+                this.updateDisplay();
+                this.updateProgress();
+            }
+            
+            complete() {
+                this.stop();
+                this.startBlinking();
+            }
+            
+            startBlinking() {
+                this.isBlinking = true;
+                this.blinkState = false;
+                this.progressPath.style.fill = this.endColor;
+                this.smiley.style.display = 'none';
+                
+                this.blinkInterval = setInterval(() => {
+                    if (this.blinkState) {
+                        this.progressPath.style.fill = this.endColor;
+                        this.smiley.style.display = 'none';
+                        this.blinkState = false;
+                    } else {
+                        this.progressPath.style.fill = this.backgroundColor;
+                        this.smiley.style.display = 'flex';
+                        this.blinkState = true;
+                    }
+                }, 1000);
+            }
+            
+            stopBlinking() {
+                if (this.blinkInterval) {
+                    clearInterval(this.blinkInterval);
+                    this.blinkInterval = null;
+                    this.isBlinking = false;
+                    this.blinkState = false;
+                    this.smiley.style.display = 'none';
+                }
+            }
+            
+            updateDisplay() {
+                const minutes = Math.floor(this.currentTime / 60);
+                const seconds = this.currentTime % 60;
+                this.timeDisplay.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            }
+            
+            updateProgress() {
+                if (this.totalTime === 0) {
+                    if (this.direction === 'fill') {
+                        this.progressPath.setAttribute('d', 'M 100 100');
+                    } else {
+                        this.progressPath.setAttribute('d', this.createCirclePath(360));
+                    }
+                    return;
+                }
+                
+                const progress = (this.totalTime - this.currentTime) / this.totalTime;
+                let angle;
+                
+                if (this.direction === 'fill') {
+                    angle = progress * 360;
+                } else {
+                    angle = (1 - progress) * 360;
+                }
+                
+                const path = this.createCirclePath(angle);
+                this.progressPath.setAttribute('d', path);
+            }
+            
+            createCirclePath(angle) {
+                if (angle <= 0) {
+                    return 'M 100 100';
+                }
+                if (angle >= 360) {
+                    return `M 100 100 
+                           m -90 0 
+                           a 90 90 0 1 0 180 0 
+                           a 90 90 0 1 0 -180 0 
+                           Z`;
+                }
+                
+                const startAngle = -90;
+                const endAngle = startAngle + angle;
+                
+                const startX = this.centerX + this.radius * Math.cos(startAngle * Math.PI / 180);
+                const startY = this.centerY + this.radius * Math.sin(startAngle * Math.PI / 180);
+                
+                const endX = this.centerX + this.radius * Math.cos(endAngle * Math.PI / 180);
+                const endY = this.centerY + this.radius * Math.sin(endAngle * Math.PI / 180);
+                
+                const largeArcFlag = angle > 180 ? 1 : 0;
+                
+                return `M ${this.centerX} ${this.centerY}
+                       L ${startX} ${startY}
+                       A ${this.radius} ${this.radius} 0 ${largeArcFlag} 1 ${endX} ${endY}
+                       Z`;
+            }
+        }
+
+        // PWA Installation
+        let deferredPrompt;
+        
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            
+            // Zeige Install-Hinweis
+            setTimeout(() => {
+                document.getElementById('install-hint').style.display = 'block';
+                setTimeout(() => {
+                    document.getElementById('install-hint').style.display = 'none';
+                }, 5000);
+            }, 2000);
+        });
+
+        // Service Worker registrieren
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js')
+                    .then((registration) => {
+                        console.log('SW registered: ', registration);
+                    })
+                    .catch((registrationError) => {
+                        console.log('SW registration failed: ', registrationError);
+                    });
+            });
+        }
+
+        // Timer initialisieren
+        const timer = new CircleTimer();
+    </script>
+</body>
+</html>
